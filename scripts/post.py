@@ -5,7 +5,7 @@ memposting gambar di dalamnya (1 gambar = post biasa, 2-10 = carousel),
 lalu memindahkan folder itu ke posted/.
 
 Env wajib : IG_USER_ID, IG_ACCESS_TOKEN, GITHUB_REPOSITORY
-Env opsional: GITHUB_REF_NAME (default main), API_VERSION (default v21.0),
+Env opsional: GITHUB_REF_NAME (default main), API_VERSION (default v25.0),
               DRY_RUN=1 (hanya cek, tidak memposting)
 """
 import json
@@ -25,7 +25,7 @@ IMAGE_EXT = (".jpg", ".jpeg")
 
 
 def api(method, path, params):
-    base = f"https://graph.instagram.com/{os.environ.get('API_VERSION', 'v21.0')}"
+    base = f"https://graph.instagram.com/{os.environ.get('API_VERSION', 'v25.0')}"
     params = dict(params, access_token=os.environ["IG_ACCESS_TOKEN"])
     data = urllib.parse.urlencode(params).encode()
     if method == "GET":
