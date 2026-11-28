@@ -22,7 +22,20 @@ queue/
     caption.txt
 ```
 
-Gambar wajib **JPG**, ukuran disarankan 1080x1350.
+Aturan konten (dicek otomatis):
+
+| Hal | Batas |
+|---|---|
+| Nama folder | diawali tanggal `YYYY-MM-DD` (boleh diberi akhiran, mis. `2026-12-01-promo`) |
+| Format gambar | **JPG** asli (PNG yang diganti nama akan ditolak) |
+| Rasio gambar | 4:5 sampai 1.91:1. Disarankan **1080x1350**. Ukuran 9:16 (story/reels) ditolak Instagram |
+| Ukuran file | maksimal 8 MB per gambar |
+| Jumlah gambar | 1–10 |
+| Caption | maksimal 2.200 karakter, 30 hashtag, 20 mention |
+
+Setiap kali Anda menambah/mengubah isi `queue/`, workflow **Cek antrean** langsung memvalidasi semua folder. Jika ada tanda ✗ merah di tab Actions, perbaiki sebelum jadwalnya tiba. Bisa juga dicek di komputer sendiri: `python scripts/post.py --check`.
+
+Jika beberapa hari terlewat (mis. antrean telat diisi), folder yang tertunda diposting satu per hari, urut dari yang paling lama.
 
 ## Pengaturan (sekali saja)
 
@@ -47,6 +60,8 @@ Jangan pernah menulis token di file repo.
 **Actions** → **Posting Instagram** → **Run workflow**. Biarkan "Uji coba saja" tercentang untuk cek tanpa memposting. Hilangkan centangnya untuk posting sungguhan.
 
 ## Catatan
+- Setelah posting, folder dipindah ke `posted/` beserta `media_id.txt` (ID postingan dan waktu posting). Jika pemindahan gagal, Actions menampilkan error: pindahkan folder itu ke `posted/` secara manual agar tidak terposting ulang.
+- Jika posting gagal, GitHub mengirim email notifikasi. Pesan error di log Actions menyertakan petunjuk (token kedaluwarsa, gambar tidak bisa diambil, dll).
 - Repo ini harus **public** agar Instagram bisa mengambil gambar dari `raw.githubusercontent.com`. Isinya memang konten yang akan dipublikasikan.
 - Token berlaku 60 hari. Workflow **Perpanjang token Instagram** memperpanjangnya tiap tanggal 1 (perlu `GH_PAT`). Tanpa `GH_PAT`, buat token baru di Meta sebelum 60 hari dan perbarui secret-nya.
 - Ubah jam posting di `.github/workflows/post.yml` (baris `cron`, waktu UTC; 18.00 WIB = 11.00 UTC).

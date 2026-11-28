@@ -12,21 +12,28 @@ on:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Perpanjang token
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          RESP=$(curl -s "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${IG_ACCESS_TOKEN}")
+          if [ -z "$IG_ACCESS_TOKEN" ]; then
+            echo "::error::Secret IG_ACCESS_TOKEN belum diisi."; exit 1
+          fi
+          RESP=$(curl -s --retry 3 --retry-delay 10 "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${IG_ACCESS_TOKEN}")
           NEW=$(echo "$RESP" | jq -r '.access_token // empty')
           if [ -z "$NEW" ]; then
-            echo "Gagal memperpanjang token:"; echo "$RESP" | jq 'del(.access_token)'; exit 1
+            echo "::error::Gagal memperpanjang token. Jika token sudah kedaluwarsa, buat token baru di Meta lalu perbarui secret IG_ACCESS_TOKEN."
+            echo "$RESP" | jq 'del(.access_token)' 2>/dev/null || echo "(respons bukan JSON)"
+            exit 1
           fi
           echo "::add-mask::$NEW"
           if [ -n "$GH_TOKEN" ]; then
             gh secret set IG_ACCESS_TOKEN --body "$NEW" --repo "$GITHUB_REPOSITORY"
             echo "Token diperpanjang dan disimpan."
           else
-            echo "Token diperpanjang, tapi GH_PAT belum ada sehingga secret tidak diperbarui."
+            DAYS=$(( $(echo "$RESP" | jq -r '.expires_in // 0') / 86400 ))
+            echo "::warning::Token diperpanjang ($DAYS hari), tapi GH_PAT belum ada sehingga secret tidak diperbarui otomatis."
           fi
