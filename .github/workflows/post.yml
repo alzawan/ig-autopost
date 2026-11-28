@@ -13,11 +13,14 @@ on:
 permissions:
   contents: write
 
-concurrency: posting-instagram
+concurrency:
+  group: posting-instagram
+  cancel-in-progress: false
 
 jobs:
   post:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -26,15 +29,34 @@ jobs:
           python-version: "3.12"
 
       - name: Posting
+        id: post
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: python scripts/post.py
 
+      # Jalan walau langkah sebelumnya gagal: jika posting sudah terjadi,
+      # folder WAJIB pindah ke posted/ agar besok tidak terposting ulang.
       - name: Pindahkan ke posted/
+        if: always()
         run: |
           git config user.name "ig-autopost"
           git config user.email "ig-autopost@users.noreply.github.com"
           git add -A queue posted
-          git diff --cached --quiet || (git commit -m "Terposting: $(date -u +%F)" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Terposting: ${{ steps.post.outputs.folder || 'antrean' }}"
+          for i in 1 2 3 4 5; do
+            git push && exit 0
+            echo "Push gagal (percobaan $i), menarik perubahan terbaru lalu coba lagi..."
+            sleep $((i * 5))
+            git pull --rebase
+          done
+          echo "::error::Sudah terposting tapi gagal memindahkan folder. Pindahkan manual ke posted/ agar tidak terposting ulang."
+          exit 1
+
+      - name: Ringkasan
+        if: steps.post.outputs.media_id
+        run: |
+          echo "### Terposting ✅" >> "$GITHUB_STEP_SUMMARY"
+          echo "Folder \`${{ steps.post.outputs.folder }}\` — media id \`${{ steps.post.outputs.media_id }}\`" >> "$GITHUB_STEP_SUMMARY"
